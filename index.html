@@ -2,6 +2,34 @@
 <html lang="en">
 	<head>
 <script>
+// The engine links each shader and asks for the result at once, which froze the browser for up to a second per batch.
+// So the page links the recorded ones (tools/shaders.py) on the driver's own threads while the files download, and hands the finished programs over.
+// A shader that is not on the list goes the normal way.
+{const G=WebGL2RenderingContext.prototype,N={},K=new Set(),pool=new Map(),key=(v,f,a,t)=>JSON.stringify([v,f,a,t]);
+for(const n of['createShader','shaderSource','compileShader','getShaderParameter','getShaderInfoLog','attachShader','bindAttribLocation','transformFeedbackVaryings','linkProgram'])N[n]=G[n];
+G.createShader=function(t){const h=N.createShader.call(this,t);if(h)h._t=t;return h};
+G.shaderSource=function(h,x){h._x=x;return N.shaderSource.call(this,h,x)};
+G.compileShader=function(h){if(K.has(h._x)){h._lazy=true;return}return N.compileShader.call(this,h)};
+G.getShaderParameter=function(h,e){return h._lazy&&e===this.COMPILE_STATUS?true:N.getShaderParameter.call(this,h,e)};
+G.getShaderInfoLog=function(h){return h._lazy?'':N.getShaderInfoLog.call(this,h)};
+G.attachShader=function(p,h){(p._s||(p._s=[])).push(h);return N.attachShader.call(this,p,h)};
+G.bindAttribLocation=function(p,i,n){(p._a||(p._a=[])).push([i,n]);return N.bindAttribLocation.call(this,p,i,n)};
+G.transformFeedbackVaryings=function(p,v,m){p._f=[[...v],m];return N.transformFeedbackVaryings.call(this,p,v,m)};
+G.linkProgram=function(p){const s=p._s||[],o=t=>(s.find(h=>h._t===t)||{})._x,q=(pool.get(key(o(this.VERTEX_SHADER),o(this.FRAGMENT_SHADER),p._a||[],p._f||null))||[]).shift();
+if(q){p._q=q;return}window.shaderMiss=(window.shaderMiss||0)+1;for(const h of s)if(h._lazy){h._lazy=false;N.compileShader.call(this,h)}return N.linkProgram.call(this,p)};
+for(const n of['useProgram','getProgramParameter','getProgramInfoLog','getUniformLocation','getAttribLocation','getUniformBlockIndex','uniformBlockBinding','getActiveUniform','getActiveAttrib','getActiveUniforms','getUniformIndices','getActiveUniformBlockParameter','getActiveUniformBlockName','getFragDataLocation','getUniform','validateProgram','getTransformFeedbackVarying','deleteProgram']){
+const o=G[n];G[n]=function(p,...a){return o.call(this,p&&p._q||p,...a)}}
+window.shadersReady=(async()=>{const f='shaders.4136e3ce.bin';if(!f||window.REC_SHADERS)return;
+const L=JSON.parse(await new Response((await fetch(f)).body.pipeThrough(new DecompressionStream('gzip'))).text()),nap=n=>new Promise(r=>setTimeout(r,n));
+let c;while(!(c=document.getElementById('canvas')))await nap(20);
+const g=c.getContext('webgl2',L.at),x=g&&g.getExtension('KHR_parallel_shader_compile');if(!x)return;
+const end=performance.now()+12000,P=[],busy=()=>P.filter(p=>!g.getProgramParameter(p,x.COMPLETION_STATUS_KHR)).length;
+for(const q of L.l){const p=g.createProgram();for(const[t,z]of[[g.VERTEX_SHADER,q.v],[g.FRAGMENT_SHADER,q.f]]){const h=N.createShader.call(g,t);N.shaderSource.call(g,h,z);N.compileShader.call(g,h);N.attachShader.call(g,p,h);g.deleteShader(h)}
+for(const[i,n]of q.a)N.bindAttribLocation.call(g,p,i,n);if(q.t)N.transformFeedbackVaryings.call(g,p,q.t[0],q.t[1]);N.linkProgram.call(g,p);P.push(p);
+while(busy()>1&&performance.now()<end)await nap(12)}
+while(busy()&&performance.now()<end)await nap(12);
+L.l.forEach((q,i)=>{if(!g.getProgramParameter(P[i],g.LINK_STATUS))return;const k=key(q.v,q.f,q.a,q.t);(pool.get(k)||pool.set(k,[]).get(k)).push(P[i]);K.add(q.v);K.add(q.f)});
+window.shaderMs=Math.round(performance.now())})().catch(e=>console.log('shaders',e))}
 // The engine asks WebGL for the scissor state every frame, which waits for the GPU. Answer it from here instead.
 {const G=WebGL2RenderingContext.prototype,S=3089,e=G.enable,d=G.disable,q=G.getParameter,k=Symbol();
 G.enable=function(c){if(c===S)this[k]=true;return e.call(this,c)};G.disable=function(c){if(c===S)this[k]=false;return d.call(this,c)};
@@ -18,9 +46,9 @@ go(){if(this.a&&!document.hidden)this.a.play().catch(()=>{})},vol(v){this.v=Math
 for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(bgm.a&&bgm.a.paused)bgm.go()},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(bgm.a)bgm.a.pause()}else bgm.go()});
 window.ld=n=>{document.getElementById('ld-fill').style.width=n+'%';document.getElementById('ld-n').textContent=n+'%'};
-(()=>{const P={"index.pck": [18795184, ["index.pck.3d4ed22e.0.bin", "index.pck.3d4ed22e.1.bin"], false], "index.wasm": [32012415, ["index.wasm.1cc3a8ee.0.bin"], true]},F=window.fetch.bind(window);
+(()=>{const P={"index.pck": [18795184, ["index.pck.3d4ed22e.0.bin", "index.pck.3d4ed22e.1.bin"], false], "index.wasm": [32012415, ["index.wasm.5b0f013f.0.bin"], true]},F=window.fetch.bind(window);
 window.fetch=(u,o)=>{const n=String(u&&u.url||u).split('?')[0].split('/').pop(),p=P[n];if(!p)return F(u,o);
-let i=0,r=null;const s=new ReadableStream({async pull(c){for(;;){if(!r){if(i>=p[1].length)return c.close();const q=await F(p[1][i++]);if(!q.ok)throw Error('load '+q.status);r=q.body.getReader()}
+let i=0,r=null;const s=new ReadableStream({async pull(c){for(;;){if(!r){if(i>=p[1].length){if(n.endsWith('.pck'))await window.shadersReady;return c.close()}const q=await F(p[1][i++]);if(!q.ok)throw Error('load '+q.status);r=q.body.getReader()}
 const x=await r.read();if(x.done){r=null;continue}c.enqueue(x.value);return}}});
 return Promise.resolve(new Response(p[2]?s.pipeThrough(new DecompressionStream('gzip')):s,{status:200,headers:{'Content-Type':n.endsWith('.wasm')?'application/wasm':'application/octet-stream','Content-Length':String(p[0])}}))}})();
 </script>
