@@ -18,7 +18,7 @@ go(){if(this.a&&!document.hidden)this.a.play().catch(()=>{})},vol(v){this.v=Math
 for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(bgm.a&&bgm.a.paused)bgm.go()},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(bgm.a)bgm.a.pause()}else bgm.go()});
 window.ld=n=>{document.getElementById('ld-fill').style.width=n+'%';document.getElementById('ld-n').textContent=n+'%'};
-(()=>{const P={"index.pck": [18794608, ["index.pck.525a8090.0.bin", "index.pck.525a8090.1.bin"], false], "index.wasm": [32012415, ["index.wasm.2b7832d6.0.bin"], true]},F=window.fetch.bind(window);
+(()=>{const P={"index.pck": [18795184, ["index.pck.3d4ed22e.0.bin", "index.pck.3d4ed22e.1.bin"], false], "index.wasm": [32012415, ["index.wasm.1cc3a8ee.0.bin"], true]},F=window.fetch.bind(window);
 window.fetch=(u,o)=>{const n=String(u&&u.url||u).split('?')[0].split('/').pop(),p=P[n];if(!p)return F(u,o);
 let i=0,r=null;const s=new ReadableStream({async pull(c){for(;;){if(!r){if(i>=p[1].length)return c.close();const q=await F(p[1][i++]);if(!q.ok)throw Error('load '+q.status);r=q.body.getReader()}
 const x=await r.read();if(x.done){r=null;continue}c.enqueue(x.value);return}}});
@@ -142,7 +142,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":18794608,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":18795184,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
