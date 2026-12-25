@@ -6,11 +6,23 @@
 {const G=WebGL2RenderingContext.prototype,S=3089,e=G.enable,d=G.disable,q=G.getParameter,k=Symbol();
 G.enable=function(c){if(c===S)this[k]=true;return e.call(this,c)};G.disable=function(c){if(c===S)this[k]=false;return d.call(this,c)};
 G.getParameter=function(c){return c===S?!!this[k]:q.call(this,c)}}
-(()=>{const P={"index.pck": [74443144, ["index.pck.0.bin", "index.pck.1.bin", "index.pck.2.bin", "index.pck.3.bin", "index.pck.4.bin"]], "index.wasm": [32012415, ["index.wasm.0.bin", "index.wasm.1.bin", "index.wasm.2.bin"]]},F=window.fetch.bind(window);
+// This 2D game never draws 3D. The engine still builds its 3D shaders at start, which froze the whole browser for 8 s: hand it empty ones.
+{const G=WebGL2RenderingContext.prototype,o=G.shaderSource;G.shaderSource=function(h,x){
+if(x.includes('#define MAX_ROUGHNESS_LOD')&&x.includes('#define BASE_PASS')){const f=this.getShaderParameter(h,this.SHADER_TYPE)===this.FRAGMENT_SHADER;
+x='#version 300 es\nprecision mediump float;'+(f?'out vec4 c;void main(){c=vec4(0.);}':'void main(){gl_Position=vec4(0.);}')}
+return o.call(this,h,x)}}
+// Music is streamed by the page.
+window.bgm={a:null,v:0,play(id){const old=this.a;if(old){const t=setInterval(()=>{old.volume=Math.max(0,old.volume-.04);if(!old.volume){old.pause();old.src='';clearInterval(t)}},60)}
+this.a=null;if(!id)return;const a=this.a=new Audio(),x=a.canPlayType('audio/ogg; codecs=vorbis')?'ogg':'m4a';a.loop=true;a.volume=this.v;a.src='bgm/'+id+'.'+x;this.go()},
+go(){if(this.a&&!document.hidden)this.a.play().catch(()=>{})},vol(v){this.v=Math.min(1,v);if(this.a)this.a.volume=this.v}};
+for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(bgm.a&&bgm.a.paused)bgm.go()},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(bgm.a)bgm.a.pause()}else bgm.go()});
+window.ld=n=>{document.getElementById('ld-fill').style.width=n+'%';document.getElementById('ld-n').textContent=n+'%'};
+(()=>{const P={"index.pck": [18794608, ["index.pck.525a8090.0.bin", "index.pck.525a8090.1.bin"], false], "index.wasm": [32012415, ["index.wasm.2b7832d6.0.bin"], true]},F=window.fetch.bind(window);
 window.fetch=(u,o)=>{const n=String(u&&u.url||u).split('?')[0].split('/').pop(),p=P[n];if(!p)return F(u,o);
 let i=0,r=null;const s=new ReadableStream({async pull(c){for(;;){if(!r){if(i>=p[1].length)return c.close();const q=await F(p[1][i++]);if(!q.ok)throw Error('load '+q.status);r=q.body.getReader()}
 const x=await r.read();if(x.done){r=null;continue}c.enqueue(x.value);return}}});
-return Promise.resolve(new Response(s,{status:200,headers:{'Content-Type':n.endsWith('.wasm')?'application/wasm':'application/octet-stream','Content-Length':String(p[0])}}))}})();
+return Promise.resolve(new Response(p[2]?s.pipeThrough(new DecompressionStream('gzip')):s,{status:200,headers:{'Content-Type':n.endsWith('.wasm')?'application/wasm':'application/octet-stream','Content-Length':String(p[0])}}))}})();
 </script>
 
 		<meta charset="utf-8">
@@ -130,7 +142,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":74443144,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":18794608,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -220,7 +232,7 @@ const engine = new Engine(GODOT_CONFIG);
 		setStatusMode('progress');
 		engine.startGame({
 			'onProgress': function (current, total) {
-				if (total > 0) { const n = Math.floor(95 * current / total); document.getElementById('ld-fill').style.width = n + '%'; document.getElementById('ld-n').textContent = n + '%'; }
+				if (total > 0) { ld(Math.floor(80 * current / total)); }
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
 					statusProgress.max = total;
